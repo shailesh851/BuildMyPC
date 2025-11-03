@@ -9,28 +9,14 @@ import axios from "axios";
 function PCbuild(){
 
     //-------------
-    const [budget, setBudget] = useState("");
-    const [usage, setUsage] = useState("");
-    const [preferences, setPreferences] = useState("");
-    const [result, setResult] = useState("");
+  
+   
+
   //-----------------
     
     const [cart_status, setCartStatus] = useState("");
 
 
-    const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-    const response = await axios.post("/api/get_pc_build/", {
-            budget,
-            usage,
-            preferences,
-    });
-        setResult(response.data.result);
-    } catch (error) {
-            setResult("Error generating PC build.");
-        }
-    };
 
   ///---------------
 
@@ -39,15 +25,21 @@ function PCbuild(){
     const [products, setProducts] = useState([]);
     const [totalPrice, setTotalPrice] = useState(0);
     
-    
+
 
     useEffect(() => {
-    axios.get("http://127.0.0.1:8000/selected_product_of_PCbuild/")
+    axios.get("https://bbuildmypc.onrender.com/getSelectedproducts/",{ withCredentials: true})
         .then((response) => {
-            const productList = response.data.selected_products;
-            setProducts(productList);
+            const productList = response.data.data;
+            const filtered=productList.filter((x)=>{
+                if(x.Email===response.data.user && x.ProductsPlace===response.data.loc){
+                    return true;
+                }
+            })
+            console.log(document.cookie)
+            setProducts(filtered);
 
-            const total = productList.reduce((sum, product) => {
+            const total = filtered.reduce((sum, product) => {
                 // Clean string if needed and parse safely
                 const price = parseFloat(String(product.original_price).replace(/[₹,]/g, '')) || 0;
                 return sum + price;
@@ -58,17 +50,17 @@ function PCbuild(){
         .catch((error) => {
             console.error("Error fetching products:", error);
         });
-}, []);
+}, [products]);
 
 
-    const handleRemove = (productId) => {
+    const handleRemove = (productType) => {
   axios
-    .delete(`http://127.0.0.1:8000/remove_selected_product/${productId}/`)
+    .delete("https://bbuildmypc.onrender.com/removeSelectedItem/",{data: { type: productType }, withCredentials: true})
     .then((response) => {
-      if (response.data.success) {
-        setProducts(prev => prev.filter(p => p.id !== productId));
+      if (response.data) {
+        setProducts(prev => prev.filter(p => p.type !== productType));
         setTotalPrice(prev => {
-          const removedProduct = products.find(p => p.id === productId);
+          const removedProduct = products.find(p => p.type === productType);
           const price = parseFloat(String(removedProduct.original_price).replace(/[₹,]/g, '')) || 0;
           return prev - price;
         });
@@ -77,7 +69,7 @@ function PCbuild(){
       }
     })
     .catch((error) => {
-      console.error("Error removing product:", error);
+      console.error("Errorr removing product:", error);
     });
 };
 
@@ -85,15 +77,15 @@ function PCbuild(){
     
     const handleSend = async (action) => {
   try {
-    const res = await axios.post("http://127.0.0.1:8000/Add_Cart/", {
+    const res = await axios.post("https://bbuildmypc.onrender.com/addToCart/", {
       status_msg: action,
-    });
-    setCartStatus(res.data.message);     // Show status message           // Show toast
+    },{ withCredentials: true});
+    setCartStatus(res.data);   // Show status message           // Show toast
 
     // Wait a bit before refreshing (optional: gives time to show toast)
-    setTimeout(() => {
-      window.location.reload();          // Refresh the page
-    }, 1000); // 1 second delay before reload
+    
+    window.location.reload();          // Refresh the page
+    
 
   } catch (err) {
     setCartStatus("Something went wrong.");
@@ -112,15 +104,16 @@ function PCbuild(){
 
     return(
         <>
-        <div style={{backgroundColor:"black",height:"30px",width:"100%",fontSize:"30px",color:"white",textAlign:"center",fontWeight:"bold"}}></div>
+        
+
         <div className="PCbuild-div">
             <div className="PCbuild-internal">
                 <h1>build your PC online | Customize your PC</h1>
-                <p>Welcome to Ankit Infotech – PC Studio, your trusted destination for PC builds and customization. With a rich legacy of 25 years in the computer and gaming peripheral market, we offer you the expertise and resources to create your perfect PC. Our user-friendly online platform allows you to unleash your creativity and build your own PC from the scratch starting from Processor, Motherboard, Graphics Card etc. Choose from a wide range of high-quality components, including processors, motherboards, graphics cards, and monitors. Customize every aspect of your PC build with ease, and enjoy the convenience of instant quotations. Experience the joy of personalized computing with Ankit Infotech – PC Studio, where PC building meets limitless possibilities.</p>
+                <p className="buildPCParagraph">Welcome to BuildMyPC, a smart and interactive platform crafted by Shailesh Kushwah to revolutionize the way users create their own computers. With BuildMyPC, you can easily design and customize your dream PC from scratch—choosing processors, motherboards, graphics cards, and high-performance gaming components with just a few clicks. The platform is powered by an intelligent AI chatbot that guides you throughout the process, making PC building simpler and more accessible than ever. You can seamlessly add components to your cart, compare options, and generate instant quotations to match your budget. BuildMyPC is not just a tool—it’s your personal PC studio where technology meets creativity, helping you bring your ultimate setup to life.</p>
+                <h3 style={{color:"gray",marginLeft:"15px"}}>made by - Shailesh</h3>
                 <div className="content-div">
-                     
                     <div className="order_div">
-                        <h3 style={{paddingRight:"100px",fontSize:"20px"}}>Total : ₹ {totalPrice.toLocaleString()}</h3>
+                        <div className="BuildPCTotal" >Total : ₹ {totalPrice.toLocaleString()}</div>
                         <Link to="Shoping_cart/"><button onClick={()=>{handleSend("ADD")}}  className="Add_to_cart_button" >Add to cart</button></Link><br></br><br></br>
                         <button onClick={()=>{handleSend("REMOVE")}} className="Remove_all_button" >Remove all</button><br></br><br></br>
                         <div style={{color:"green"}}>{cart_status}</div>
@@ -131,7 +124,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}> {product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Processor").length === 0 && (
@@ -142,7 +135,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Processor").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
 
                     <br></br>
@@ -153,7 +146,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Motherboard").length === 0 && (
@@ -164,7 +157,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Motherboard").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                     
                     <br></br>
@@ -174,7 +167,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "MEMORY / RAM").length === 0 && (
@@ -185,19 +178,18 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "MEMORY / RAM").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                             
                     </div>
                     
                     <br></br>
-
                     <div className="content-items">
                         <h4>Select storage 1</h4>
                             {products.filter(p => p.type === "SSD").map((product, index) => (
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "SSD").length === 0 && (
@@ -208,7 +200,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "SSD").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                     
                     <br></br>
@@ -219,7 +211,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "SSD").length === 0 && (
@@ -230,7 +222,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "SSD").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                     <br></br>
 
@@ -240,7 +232,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}> {product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "PC Cabinets").length === 0 && (
@@ -251,7 +243,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "PC Cabinets").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                     
                     <br></br>
@@ -262,7 +254,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Cabinet Fan").length === 0 && (
@@ -273,7 +265,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Cabinet Fan").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
 
                     
@@ -285,7 +277,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}> {product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "CPU Cooler").length === 0 && (
@@ -296,7 +288,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "CPU Cooler").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
 
                     
@@ -308,7 +300,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}> {product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Graphics Card").length === 0 && (
@@ -319,7 +311,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Graphics Card").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
 
                     <br></br>
@@ -330,7 +322,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Power Supply").length === 0 && (
@@ -341,7 +333,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Power Supply").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                    
                     <br></br>
@@ -351,7 +343,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Monitor").length === 0 && (
@@ -362,7 +354,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Monitor").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                     
                     <br></br>
@@ -373,7 +365,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Keyboard").length === 0 && (
@@ -384,7 +376,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Keyboard").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                     
                     <br></br>
@@ -395,7 +387,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Mouse").length === 0 && (
@@ -406,7 +398,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Mouse").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                     
                     <br></br>
@@ -417,7 +409,7 @@ function PCbuild(){
                                 <div key={index} className="selected_product">
                                     <img className="select_product_image" src={product.image_url} alt="img" />
                                     <p style={{ width: "500px" }}>{product.title}</p>
-                                    <p style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>Price: {product.original_price}</p>
+                                    <p className="selectedProductsPrice" style={{ color: "orange", fontSize: "20px", fontWeight: "bold" }}>{product.original_price}</p>
                                 </div>
                             ))}
                             {Array.isArray(products) && products.filter(p => p.type === "Accessories").length === 0 && (
@@ -428,7 +420,7 @@ function PCbuild(){
                                 <button className="content-button">Select</button>
                             </Link>
                             {products.filter(p => p.type === "Accessories").map((product, index) => (
-                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.id)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
+                            <button  className="content-button" key={`remove-${index}`} onClick={() => handleRemove(product.type)}  style={{ marginLeft: '10px', backgroundColor: 'black', color: 'white' }} >Remove</button>))}
                     </div>
                     <br></br>
                 </div>

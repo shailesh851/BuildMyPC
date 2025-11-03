@@ -13,19 +13,22 @@ function PC_Peripherals() {
   const [typer, setTyper] = useState("");
   const [searchTerm, setSearchTerm] = useState("");   // 🔹 NEW state
   const navigate = useNavigate();
-
+const [loading, setLoading] = useState(true);
   // Use a state to hold the products that will be rendered after filtering
   const [filteredProducts, setFilteredProducts] = useState([]);
 
   useEffect(() => {
-  axios.get("http://127.0.0.1:8000/api/products/")
+  axios.get("https://bbuildmypc.onrender.com/products/",{withCredentials:true})
     .then((response) => {
-      const fetchedProducts = response.data.products;
+      const fetchedProducts = response.data;
       console.log("Fetched Products:", fetchedProducts); // ADD THIS
       setProducts(fetchedProducts);
       setFilteredProducts(fetchedProducts);
+      setLoading(false);
     })
+
     .catch((error) => {
+      setLoading(false);
       console.error("Error fetching products:", error);
     });
 }, []);
@@ -34,14 +37,14 @@ function PC_Peripherals() {
 
       function handleCart(product) {
             navigate("/Shoping_cart", { state: { url: product.image_url ,title:product.title,type:product.type,price:product.original_price } });
-            axios.post("http://127.0.0.1:8000/add_to_cart/", {
+            axios.post("https://bbuildmypc.onrender.com/addCart/", {
                 title: product.title,
                 image_url: product.image_url,
                 brand:product.brand,
                 type: product.type,
                 original_price: product.original_price,
                 discounted_price: product.discounted_price
-            })
+            },{withCredentials:true})
             .then(response => {
                 console.log("Saved to Django:", response.data);
             })
@@ -50,9 +53,25 @@ function PC_Peripherals() {
             });
         }
 
+  if (loading) {
+    return (
+      <div style={{ textAlign: "center", marginTop: "200px" }}>
+        <div style={{
+          border: "6px solid #f3f3f3",
+          borderTop: "6px solid #4a2ff7",
+          borderRadius: "50%",
+          width: "40px",
+          height: "40px",
+          margin: "0 auto 10px",
+          animation: "spin 1s linear infinite"
+        }} />
+        <p>Loading products...</p>
+      </div>
+    );
+  }
+
   return (
     <>
-    <div style={{backgroundColor:"black",height:"60px",width:"100%",fontSize:"30px",color:"white",textAlign:"center",fontWeight:"bold"}}>Peripherals</div>
     <input
             type="text"
             placeholder="Search by title..."
@@ -89,18 +108,34 @@ function PC_Peripherals() {
         <div className="mainpage">
           
           {filteredProducts
-  .filter(p => 
-    (typer === "" || p.type === typer) &&
-    (parseFloat(p.original_price.replace(/[^0-9.]/g, "")) <= parseFloat(maxPrice)) &&
-    (p.title.toLowerCase().includes(searchTerm.toLowerCase())) // 🔹 Search filter
-  )
+  .filter(p => {
+    const price = p.original_price || p.discounted_price || "0";  // 👈 fallback
+    const numericPrice = parseFloat(price.replace(/[^0-9.]/g, "")) || 0; // clean "₹" etc.
+
+    return (
+      (typer === "" || p.type === typer) &&
+      numericPrice <= maxPrice &&
+      (p.title?.toLowerCase().includes(searchTerm.toLowerCase()))
+    );
+  })
   .map((product) => (
-    <div key={product.id} className="PC_Components_Select_items">
-      <img className="PC_Components_Select_items_images" src={product.image_url} alt="" />
+    <div key={product._id || product.id} className="PC_Components_Select_items">
+      <img
+        className="PC_Components_Select_items_images"
+        src={product.image_url}
+        alt={product.title}
+      />
       <p className="PC_Components_Select_items_title">{product.title}</p>
       <div className="PC_Components_Select_items_inner">
-        <p style={{color:"red",fontSize:"20px"}}>{product.original_price}</p>
-        <button onClick={() => handleCart(product)}  className="add_to_cart">Add to Cart</button>
+        <p >
+          {product.original_price || product.discounted_price || "N/A"}
+        </p>
+        <button
+          onClick={() => handleCart(product)}
+          className="add_to_cart"
+        >
+          Add to Cart
+        </button>
       </div>
     </div>
   ))}

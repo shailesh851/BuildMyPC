@@ -13,16 +13,19 @@ function PCbuild_Select() {
     const [products, setProducts] = useState([]);
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState("");
+    const [loading, setLoading] = useState(true);
 
      useEffect(() => {
-        axios.get("http://127.0.0.1:8000/api/products/")
+        axios.get("https://bbuildmypc.onrender.com/products/",{ withCredentials: true})
         .then((response) => {
-        const filteredProducts = response.data.products.filter(
+        const filteredProducts = response.data.filter(
           (item) => item.type === category);
         setProducts(filteredProducts);
+        setLoading(false);
         })
         .catch((error) => {
         console.error("Error fetching products:", error);
+        setLoading(false);
       });
   }, []);
 
@@ -30,25 +33,40 @@ function PCbuild_Select() {
 
         function handlePick(product) {
             navigate("/", { state: { url: product.image_url ,title:product.title,type:product.type,price:product.original_price } });
-            axios.post("http://127.0.0.1:8000/api/selected-parts/", {
+            axios.post("https://bbuildmypc.onrender.com/productSelected/", {
                 title: product.title,
                 image_url: product.image_url,
                 brand:product.brand,
                 type: product.type,
                 original_price: product.original_price,
                 discounted_price: product.discounted_price
-            })
+            },{ withCredentials: true})
             .then(response => {
-                console.log("Saved to Django:", response.data);
+                console.log("Saved :", response.data);
             })
             .catch(error => {
                 console.error("Failed to send data:", error);
             });
         }
+ if (loading) {
+    return (
+      <div style={{ textAlign: "center", marginTop: "200px" }}>
+        <div style={{
+          border: "6px solid #f3f3f3",
+          borderTop: "6px solid #4a2ff7",
+          borderRadius: "50%",
+          width: "40px",
+          height: "40px",
+          margin: "0 auto 10px",
+          animation: "spin 1s linear infinite"
+        }} />
+        <p>Loading products...</p>
+      </div>
+    );
+  }
 
         return(
             <>
-            <div style={{backgroundColor:"black",height:"60px",width:"100%",fontSize:"30px",color:"white",textAlign:"center",fontWeight:"bold",justifyContent:"center",display:"flex"}}>{category}s</div>
             <input
                 type="text"
                 placeholder="Search by title..."
@@ -63,7 +81,7 @@ function PCbuild_Select() {
                             {products.filter((p) => p.title.toLowerCase().includes(searchTerm.toLowerCase())).map((product) => (
                                 <>
                                 <div className="PCbuild_Select_items">
-                                    <img className="PCbuild_Select_items_images" src={product.image_url} style={{border:"2px solid black",height:"180px",width:"180px"}}alt=""/>
+                                    <img className="PCbuild_Select_items_images" src={product.image_url} alt=""/>
                                     <p className="PCbuild_Select_items_title">{product.title}</p>
                                     <div className="PCbuild_Select_items_inner" >
                                         <p>{product.original_price}</p>
